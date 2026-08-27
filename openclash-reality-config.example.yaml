@@ -1,0 +1,51 @@
+# OpenClash (mihomo) 配置模板 — OpenWrt 旁路由（脱敏示例，占位符需自行替换）
+# 用法: 把 <UUID>/<PBK>/<SID>/<VPS_IP> 从你 v2rayN 里正在用的 vless:// 链接取出来填进去,
+#       然后整段粘贴到 OpenClash 的「配置文件管理/订阅」里作为自定义配置。
+#
+# vless 链接参数 -> 下方字段对照:
+#   UUID             -> uuid
+#   IP:PORT          -> server / port
+#   sni=<域名>       -> servername   (Reality 伪装目标, 如 www.bing.com)
+#   pbk=<公钥>       -> reality-opts.public-key
+#   sid=<短ID>       -> reality-opts.short-id
+#   fp=chrome        -> client-fingerprint: chrome
+#   flow=xtls-rprx-vision -> flow
+
+mixed-port: 7890
+allow-lan: true
+mode: rule
+log-level: info
+
+# 外部控制器: OpenClash 的 LuCI 一般会自动接管, 这里留空即可, 若独立运行再放开
+# external-controller: 0.0.0.0:9090
+
+proxies:
+  - name: "Reality-VPS"
+    type: vless
+    server: <VPS_IP>          # 你的 Xray VPS 公网 IP 或域名
+    port: 443
+    uuid: "<UUID>"            # vless:// 链接里的 UUID
+    network: tcp
+    udp: true
+    tls: true
+    flow: xtls-rprx-vision
+    servername: "www.bing.com"
+    reality-opts:
+      public-key: "<PBK>"     # vless:// 链接里的 pbk（Reality 公钥，base64url 编码，可能含 _ 或 -）
+      short-id: "<SID>"       # vless:// 链接里的 sid
+    client-fingerprint: chrome
+
+proxy-groups:
+  - name: "PROXY"
+    type: select
+    proxies:
+      - "Reality-VPS"
+
+rules:
+  # 内网直连
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  # 国内直连
+  - GEOIP,CN,DIRECT
+  # 其余走代理
+  - MATCH,PROXY
